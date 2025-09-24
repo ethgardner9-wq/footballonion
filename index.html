@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Epic Clicker Game</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #1f1c2c);
+      background-size: 400% 400%;
+      animation: gradientShift 12s ease infinite;
+      color: #fff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    h1 { font-size: 2.5rem; margin: 1rem 0; text-shadow: 0px 0px 10px #00eaff; }
+    #score { font-size: 3rem; margin: 1rem 0; font-weight: bold; text-shadow: 0px 0px 15px #ff00ff; }
+    #clickButton {
+      background: linear-gradient(135deg, #00eaff, #ff00ff);
+      color: #fff; border: none;
+      font-size: 2rem; padding: 20px 40px;
+      margin: 20px 0; cursor: pointer;
+      border-radius: 20px;
+      box-shadow: 0px 0px 25px rgba(0, 234, 255, 0.7);
+      transition: all 0.3s ease; animation: pulse 2s infinite;
+    }
+    #clickButton:hover { transform: scale(1.1); box-shadow: 0px 0px 40px rgba(255, 0, 255, 0.9); }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 15px #00eaff; }
+      50% { box-shadow: 0 0 35px #ff00ff; }
+      100% { box-shadow: 0 0 15px #00eaff; }
+    }
+    #upgrades {
+      display: flex; gap: 40px; flex-wrap: wrap; justify-content: center;
+      margin: 30px; width: 90%; max-width: 1600px;
+    }
+    .upgrade-section {
+      flex: 1 1 500px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px; padding: 20px;
+      box-shadow: 0px 0px 30px rgba(0, 234, 255, 0.2);
+      backdrop-filter: blur(6px);
+      max-height: 80vh; overflow-y: auto;
+    }
+    .upgrade-section h2 {
+      margin-top: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      padding-bottom: 10px; text-shadow: 0px 0px 8px #00eaff;
+    }
+    .upgrade { display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(135deg, #1f1c2c, #302b63);
+      padding: 10px; margin: 10px 0; border-radius: 12px;
+      transition: 0.3s; box-shadow: 0px 0px 15px rgba(0,0,0,0.6);
+    }
+    .upgrade:hover { transform: scale(1.03); box-shadow: 0px 0px 25px rgba(255, 0, 255, 0.6); }
+    .upgrade img { width: 40px; height: 40px; margin-right: 10px; border-radius: 8px;
+      box-shadow: 0px 0px 10px rgba(255,255,255,0.4); }
+    .upgrade-info { flex: 1; text-align: left; }
+    .upgrade-info h3 { margin: 0; font-size: 1.1rem; }
+    .upgrade-info p { margin: 3px 0; font-size: 0.9rem; color: #ddd; }
+    .upgrade button {
+      background: linear-gradient(135deg, #00eaff, #ff00ff);
+      color: #fff; border: none; padding: 8px 16px;
+      border-radius: 10px; font-weight: bold;
+      cursor: pointer; transition: 0.2s;
+    }
+    .upgrade button:hover { transform: scale(1.1); box-shadow: 0px 0px 15px rgba(0,234,255,0.8); }
+    /* Leaderboard modal */
+    #leaderboardModal {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center;
+    }
+    #leaderboardContent {
+      background:#222; padding:20px; border-radius:12px;
+      max-width:400px; width:90%; text-align:left;
+    }
+    #leaderboardContent h2 { margin-top:0; text-align:center; }
+    #leaderboardList { list-style:none; padding:0; }
+    #leaderboardList li { padding:6px 0; border-bottom:1px solid #444; }
+    #leaderboardBtn {
+      position: fixed; top: 20px; left: 20px;
+      background: linear-gradient(135deg, #00eaff, #ff00ff);
+      border:none; padding:10px 20px; border-radius:10px;
+      color:#fff; cursor:pointer; box-shadow:0 0 15px rgba(0,234,255,0.7);
+    }
+  </style>
+</head>
+<body>
+  <h1>Epic Clicker</h1>
+  <div id="score">0</div>
+  <button id="clickButton" onclick="increaseScore()">Click Me!</button>
+  <button id="leaderboardBtn" onclick="openLeaderboard()">Leaderboard</button>
+
+  <div id="upgrades">
+    <div class="upgrade-section">
+      <h2>Click Upgrades</h2>
+      <div id="clickUpgrades"></div>
+    </div>
+    <div class="upgrade-section">
+      <h2>Auto Clickers</h2>
+      <div id="autoUpgrades"></div>
+    </div>
+  </div>
+
+  <!-- Leaderboard modal -->
+  <div id="leaderboardModal">
+    <div id="leaderboardContent">
+      <h2>Top Players</h2>
+      <ul id="leaderboardList"></ul>
+      <button onclick="closeLeaderboard()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://68d44098214be68f8c68d468.mockapi.io/users";
+
+    let score = 0;
+    let pointsPerClick = 1;
+    let currentUser = null;
+
+    // -------- AUTH (local prompt for demo) --------
+    async function initAuth() {
+      const username = prompt("Enter username:");
+      const password = prompt("Enter password:");
+      let res = await fetch(API_URL);
+      let users = await res.json();
+      let user = users.find(u => u.username === username && u.password === password);
+      if (!user) {
+        // create new user
+        let resp = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password, score: 0 })
+        });
+        user = await resp.json();
+      }
+      currentUser = user;
+      score = user.score || 0;
+      document.getElementById("score").innerText = score;
+      setInterval(saveScore, 2000);
+      setInterval(updateLeaderboard, 1000);
+    }
+
+    function increaseScore() {
+      score += pointsPerClick;
+      document.getElementById("score").innerText = score;
+    }
+
+    async function saveScore() {
+      if (!currentUser) return;
+      await fetch(`${API_URL}/${currentUser.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ score })
+      });
+    }
+
+    async function updateLeaderboard() {
+      let res = await fetch(API_URL);
+      let users = await res.json();
+      users.sort((a,b) => (b.score||0) - (a.score||0));
+      let top10 = users.slice(0,10);
+      document.getElementById("leaderboardList").innerHTML =
+        top10.map(u => `<li>${u.username}: ${u.score||0}</li>`).join("");
+    }
+
+    function openLeaderboard() {
+      document.getElementById("leaderboardModal").style.display = "flex";
+      updateLeaderboard();
+    }
+    function closeLeaderboard() {
+      document.getElementById("leaderboardModal").style.display = "none";
+    }
+
+    // Start auth flow
+    initAuth();
+  </script>
+</body>
+</html>
